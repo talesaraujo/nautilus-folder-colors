@@ -24,8 +24,23 @@ except:
     GTK4 = False
 
 # i18n
+# Search the catalogs shipped next to this script first, then the system ones.
+# The language comes from the environment (LANGUAGE/LC_ALL/LC_MESSAGES/LANG), so
+# an English session falls back to the untranslated msgid, i.e. English.
 gettext.textdomain("folder-color")
-_ = gettext.gettext
+_translation = None
+for localedir in (os.path.join(os.path.dirname(os.path.abspath(__file__)), "locale"),
+                  os.path.join(GLib.get_user_data_dir(), "locale"),
+                  "/usr/local/share/locale",
+                  "/usr/share/locale"):
+    try:
+        _translation = gettext.translation("folder-color", localedir)
+        break
+    except OSError:
+        continue
+if _translation is None:
+    _translation = gettext.NullTranslations()
+_ = _translation.gettext
 
 COLORS_ALL = {
     "black": _("Black"),
