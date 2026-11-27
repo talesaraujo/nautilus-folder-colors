@@ -2,7 +2,8 @@
 #
 #   make install                 per-user install into ~/.local (default)
 #   sudo make install PREFIX=/usr  system-wide install
-#   make uninstall [PREFIX=...]
+#   make uninstall [PREFIX=...]    also resets your colored folders
+#   make reset-folders           reset your colored folders to the default icon
 #   make icons                   regenerate the preset icons
 #   make update-po               refresh the template and translations
 #   make check                   byte-compile the sources
@@ -20,7 +21,7 @@ ICON_DIR  := $(ICON_ROOT)/scalable/places
 PO_FILES  := $(wildcard po/*.po)
 MO_FILES  := $(patsubst po/%.po,build/locale/%/LC_MESSAGES/$(DOMAIN).mo,$(PO_FILES))
 
-.PHONY: all install uninstall icons pot update-po check clean
+.PHONY: all install uninstall reset-folders icons pot update-po check clean
 
 all: $(MO_FILES)
 
@@ -30,8 +31,7 @@ build/locale/%/LC_MESSAGES/$(DOMAIN).mo: po/%.po
 
 install: all
 	install -Dm644 extension/$(DOMAIN).py $(EXT_DIR)/$(DOMAIN).py
-	install -Dm644 -t $(PKG_DIR) extension/nautilus_folder_colors/__init__.py \
-		extension/nautilus_folder_colors/recolor.py
+	install -Dm644 -t $(PKG_DIR) extension/nautilus_folder_colors/*.py
 	install -Dm644 -t $(PKG_DIR)/templates extension/nautilus_folder_colors/templates/*
 	@for mo in $(MO_FILES); do \
 		lang=$$(echo $$mo | cut -d/ -f3); \
@@ -47,12 +47,22 @@ install: all
 	done; true
 	@echo "Installed. Restart Files with: nautilus -q"
 
+# Colored folders would show a generic file icon once the icons are gone, so
+# reset them first. The registry and generated icons are per user: a
+# system-wide uninstall run as root can't reach other users' folders.
 uninstall:
+	@if [ -z "$(DESTDIR)" ] && [ "$$(id -u)" != 0 ] && [ -f $(PKG_DIR)/reset.py ]; then \
+		PYTHONPATH=$(EXT_DIR) $(PYTHON) -m nautilus_folder_colors.reset --purge; \
+	elif [ -z "$(DESTDIR)" ]; then \
+		echo "note: each user should run 'make reset-folders' before a system-wide uninstall."; \
+	fi
 	rm -f $(EXT_DIR)/$(DOMAIN).py
 	rm -rf $(PKG_DIR)
 	rm -f $(ICON_DIR)/nfc-folder-*.svg
-	@echo "Uninstalled. Folders colored with it keep their metadata and show a"
-	@echo "generic icon until reset: gio set -t unset <folder> metadata::custom-icon-name"
+	@echo "Uninstalled. Restart Files with: nautilus -q"
+
+reset-folders:
+	PYTHONPATH=extension $(PYTHON) -m nautilus_folder_colors.reset
 
 icons:
 	$(PYTHON) tools/generate-icons.py

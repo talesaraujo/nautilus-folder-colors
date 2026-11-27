@@ -35,12 +35,11 @@ from gi.repository import Gdk, Gio, GLib, GObject, Gtk, Nautilus  # noqa: E402
 # The helper package lives next to this script. Put it first so a system-wide
 # and a per-user install never mix each other's modules.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from nautilus_folder_colors.recolor import ACCENTS, icon_name, render  # noqa: E402
+from nautilus_folder_colors import folders  # noqa: E402
+from nautilus_folder_colors.recolor import ACCENTS, icon_name  # noqa: E402
 
-DOMAIN = "nautilus-folder-colors"
+DOMAIN = folders.DOMAIN
 DEBUG = os.environ.get("DEBUG_NAUTILUS_FOLDER_COLORS") == "1"
-CUSTOM_ICON_DIR = os.path.join(GLib.get_user_data_dir(), DOMAIN, "icons")
-ICON_ATTRS = ("metadata::custom-icon", "metadata::custom-icon-name")
 
 # i18n
 # Search the catalogs shipped next to this script first, then the system ones.
@@ -79,69 +78,12 @@ def _debug(message):
         print(f"[{DOMAIN}] {message}", file=sys.stderr)
 
 
-def _folder_kind(path):
-    """Adwaita folder kind for XDG user directories, "" for regular folders."""
-    kinds = {}
-    for directory, kind in ((GLib.UserDirectory.DIRECTORY_DESKTOP, "desktop"),
-                            (GLib.UserDirectory.DIRECTORY_DOCUMENTS, "documents"),
-                            (GLib.UserDirectory.DIRECTORY_DOWNLOAD, "download"),
-                            (GLib.UserDirectory.DIRECTORY_MUSIC, "music"),
-                            (GLib.UserDirectory.DIRECTORY_PICTURES, "pictures"),
-                            (GLib.UserDirectory.DIRECTORY_PUBLIC_SHARE, "publicshare"),
-                            (GLib.UserDirectory.DIRECTORY_TEMPLATES, "templates"),
-                            (GLib.UserDirectory.DIRECTORY_VIDEOS, "videos")):
-        special = GLib.get_user_special_dir(directory)
-        if special:
-            kinds[os.path.realpath(special)] = kind
-    # Unset XDG dirs fall back to $HOME; home wins over them.
-    kinds[os.path.realpath(GLib.get_home_dir())] = "home"
-    return kinds.get(os.path.realpath(path), "")
-
-
-def _custom_icon_file(hex_color, kind):
-    """Path to a recolored icon in the user data dir, generated on demand."""
-    path = os.path.join(CUSTOM_ICON_DIR, icon_name(hex_color.lstrip("#").lower(), kind) + ".svg")
-    if not os.path.exists(path):
-        os.makedirs(CUSTOM_ICON_DIR, exist_ok=True)
-        tmp = path + ".tmp"
-        with open(tmp, "w") as f:
-            f.write(render(hex_color, kind))
-        os.replace(tmp, path)
-    return path
-
-
-def _set_icon(path, attr, value):
-    """Set one custom icon attribute on a folder and clear the other."""
-    gfile = Gio.File.new_for_path(path)
-    info = Gio.FileInfo()
-    for other in ICON_ATTRS:
-        info.set_attribute(other, Gio.FileAttributeType.INVALID, 0)
-    if attr:
-        info.set_attribute_string(attr, value)
-    gfile.set_attributes_from_info(info, Gio.FileQueryInfoFlags.NONE, None)
-    _debug(f"{path}: {attr or 'reset'} {value or ''}")
-    _refresh(path)
-
-
-def _refresh(path):
-    """Make Nautilus redraw the folder without changing its timestamps.
-
-    Rewriting the same times triggers an inotify attribute event, so Nautilus
-    reloads the file info (and the new metadata) without touching mtime.
-    """
-    try:
-        st = os.stat(path)
-        os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns))
-    except OSError as error:
-        _debug(f"{path}: refresh failed: {error}")
-
-
 def apply_preset(path, color):
-    kind = _folder_kind(path)
-    name = icon_name(color, kind)
+    name = icon_name(color, folders.folder_kind(path))
     theme = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
     if theme.has_icon(name):
-        _set_icon(path, "metadata::custom-icon-name", name)
+        folders.set_icon(path, folders.ICON_NAME_ATTR, name)
+        _debug(f"{path}: {name}")
     else:
         # Icons missing (not installed yet, or Nautilus started before they
         # were): an unknown name would render as a generic file, so point at
@@ -151,18 +93,10 @@ def apply_preset(path, color):
 
 
 def apply_custom(path, hex_color):
-    icon = _custom_icon_file(hex_color, _folder_kind(path))
-    _set_icon(path, "metadata::custom-icon", Gio.File.new_for_path(icon).get_uri())
-
-
-def reset(path):
-    _set_icon(path, None, None)
-
-
-def has_custom_icon(path):
-    info = Gio.File.new_for_path(path).query_info(",".join(ICON_ATTRS),
-                                                  Gio.FileQueryInfoFlags.NONE, None)
-    return any(info.get_attribute_as_string(attr) for attr in ICON_ATTRS)
+    icon = folders.custom_icon_file(hex_color, folders.folder_kind(path))
+    uri = Gio.File.new_for_path(icon).get_uri()
+    folders.set_icon(path, folders.ICON_FILE_ATTR, uri)
+    _debug(f"{path}: {uri}")
 
 
 def _rgba_to_hex(rgba):
@@ -197,7 +131,7 @@ class NautilusFolderColorsMenu(GObject.GObject, Nautilus.MenuProvider):
         item.connect("activate", self._on_custom, paths)
         submenu.append_item(item)
 
-        if any(has_custom_icon(path) for path in paths):
+        if any(folders.has_custom_icon(path) for path in paths):
             item = Nautilus.MenuItem(name="NautilusFolderColors::reset", label=_("Default"))
             item.connect("activate", self._on_reset, paths)
             submenu.append_item(item)
@@ -225,7 +159,8 @@ class NautilusFolderColorsMenu(GObject.GObject, Nautilus.MenuProvider):
 
     def _on_reset(self, _item, paths):
         for path in paths:
-            reset(path)
+            folders.reset(path)
+            _debug(f"{path}: reset")
 
     def _on_custom(self, _item, paths):
         dialog = Gtk.ColorDialog(title=_("Folder Color"), with_alpha=False)

@@ -62,7 +62,10 @@ TEMPLATE_DIR = Path(__file__).resolve().parent / "templates"
 _HEX_RE = re.compile(r"#([0-9a-fA-F]{6})\b")
 
 
-def icon_name(color, kind="", prefix="nfc-folder"):
+ICON_PREFIX = "nfc-folder"
+
+
+def icon_name(color, kind="", prefix=ICON_PREFIX):
     """Icon name for a color (preset name or hex without '#') and folder kind."""
     return f"{prefix}-{color}-{kind}" if kind else f"{prefix}-{color}"
 

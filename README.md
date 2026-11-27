@@ -46,13 +46,26 @@ make uninstall                # or: sudo make uninstall PREFIX=/usr
 nautilus -q
 ```
 
-Reset your colored folders to **Default** before uninstalling. Otherwise a
-folder colored with a preset keeps pointing at an icon that is gone, and Files
-shows it as a generic file. To fix one afterwards:
+A per-user uninstall first resets every folder you colored back to its
+default icon. Otherwise those folders would keep pointing at icons that no
+longer exist, and Files would show them as generic files.
+
+To reset your folders without uninstalling (or before a system-wide
+uninstall, once per user), run:
 
 ```sh
-gio set -t unset <folder> metadata::custom-icon-name
+make reset-folders
 ```
+
+Without the repository, run
+`PYTHONPATH=<extensions dir> python3 -m nautilus_folder_colors.reset`.
+The extensions dir is `~/.local/share/nautilus-python/extensions` or
+`/usr/share/nautilus-python/extensions`. Add `--dry-run` to only list the
+folders, or `--scan <dir>` to search somewhere other than your home folder.
+
+The reset finds folders through a list the extension keeps, plus a scan of
+your home folder that skips hidden folders. It only touches icons set by this
+extension. A custom icon set through *Properties* stays as it is.
 
 ## How it works
 
