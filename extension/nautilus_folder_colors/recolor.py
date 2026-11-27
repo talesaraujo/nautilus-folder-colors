@@ -43,6 +43,20 @@ ACCENTS = {
     "slate": "#6f8396",
 }
 
+# Hand tuning for presets whose light shades come out muddy. libadwaita's
+# yellow and orange accents are dark and warm for contrast, so a plain shift
+# turns the folder front peach and salmon. Each entry is (hue offset in
+# degrees, chroma factor) at the tab (darkest shade) and at the front and
+# highlights (lightest shades), interpolated by lightness in between. The
+# values land the shades on GNOME's palette: yellow tab ~ Yellow 5, front ~
+# Yellow 3; orange tab ~ Orange 3, front ~ Orange 2.
+PRESET_TUNING = {
+    "yellow": ((8, 1.1), (28, 1.7)),
+    "orange": ((10, 1.05), (28, 1.45)),
+}
+_TAB_LIGHTNESS = 0.64    # Adwaita's #438de6
+_FRONT_LIGHTNESS = 0.86  # Adwaita's highlights (#afd4ff, #c0d5ea)
+
 # Folder kind -> Adwaita template. "" is a regular folder.
 TEMPLATES = {
     "": "folder.svg",
@@ -117,8 +131,11 @@ def oklch_to_hex(L, C, h):
     )
 
 
-def recolor(svg, target):
-    """Return the SVG text with Adwaita's blue shades moved to `target` (#rrggbb)."""
+def recolor(svg, target, tuning=None):
+    """Return the SVG text with Adwaita's blue shades moved to `target` (#rrggbb).
+
+    `tuning` is an optional PRESET_TUNING entry.
+    """
     bL, bC, bh = hex_to_oklch(ADWAITA_BLUE)
     tL, tC, th = hex_to_oklch(target)
     # Keep the folder legible on light and dark backgrounds: a near-white
@@ -129,14 +146,25 @@ def recolor(svg, target):
     # Grays have no meaningful hue: keep the shades neutral instead of
     # amplifying noise in the chroma ratio.
     ratio = tC / bC if tC > 0.02 else 0.0
+    (dark_dh, dark_k), (light_dh, light_k) = tuning or ((0, 1.0), (0, 1.0))
 
     def shift(match):
         L, C, h = hex_to_oklch(match.group(0))
-        return oklch_to_hex(L + (tL - bL), C * ratio, h + (th - bh))
+        t = min(max((L - _TAB_LIGHTNESS) / (_FRONT_LIGHTNESS - _TAB_LIGHTNESS), 0.0), 1.0)
+        dh = dark_dh + (light_dh - dark_dh) * t
+        k = dark_k + (light_k - dark_k) * t
+        return oklch_to_hex(L + (tL - bL), C * ratio * k, h + (th - bh) + dh)
 
     return _HEX_RE.sub(shift, svg)
 
 
-def render(target, kind=""):
-    """Recolored SVG text for a folder kind."""
-    return recolor((TEMPLATE_DIR / TEMPLATES[kind]).read_text(), target)
+def render(color, kind=""):
+    """Recolored SVG text for a folder kind.
+
+    `color` is a preset name (an ACCENTS key, tuned) or a #rrggbb color.
+    """
+    if color in ACCENTS:
+        target, tuning = ACCENTS[color], PRESET_TUNING.get(color)
+    else:
+        target, tuning = color, None
+    return recolor((TEMPLATE_DIR / TEMPLATES[kind]).read_text(), target, tuning)

@@ -89,11 +89,12 @@ def apply_preset(path, color):
         # were): an unknown name would render as a generic file, so point at
         # a generated copy instead.
         _debug(f"icon {name} not in theme, using a generated file")
-        apply_custom(path, ACCENTS[color])
+        apply_custom(path, color)
 
 
-def apply_custom(path, hex_color):
-    icon = folders.custom_icon_file(hex_color, folders.folder_kind(path))
+def apply_custom(path, color):
+    """Color a folder with a generated icon; `color` is a preset name or #rrggbb."""
+    icon = folders.custom_icon_file(color, folders.folder_kind(path))
     uri = Gio.File.new_for_path(icon).get_uri()
     folders.set_icon(path, folders.ICON_FILE_ATTR, uri)
     _debug(f"{path}: {uri}")

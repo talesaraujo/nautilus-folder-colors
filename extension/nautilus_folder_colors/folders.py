@@ -52,14 +52,18 @@ def folder_kind(path):
     return kinds.get(os.path.realpath(path), "")
 
 
-def custom_icon_file(hex_color, kind):
-    """Path to a recolored icon in the user data dir, generated on demand."""
-    path = os.path.join(CUSTOM_ICON_DIR, icon_name(hex_color.lstrip("#").lower(), kind) + ".svg")
+def custom_icon_file(color, kind):
+    """Path to a recolored icon in the user data dir, generated on demand.
+
+    `color` is a preset name or a #rrggbb color.
+    """
+    key = color.lstrip("#").lower()
+    path = os.path.join(CUSTOM_ICON_DIR, icon_name(key, kind) + ".svg")
     if not os.path.exists(path):
         os.makedirs(CUSTOM_ICON_DIR, exist_ok=True)
         tmp = path + ".tmp"
         with open(tmp, "w") as f:
-            f.write(render(hex_color, kind))
+            f.write(render(color, kind))
         os.replace(tmp, path)
     return path
 

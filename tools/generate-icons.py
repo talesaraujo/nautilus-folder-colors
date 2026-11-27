@@ -17,9 +17,9 @@ from nautilus_folder_colors.recolor import ACCENTS, TEMPLATES, icon_name, render
 def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "icons/hicolor/scalable/places"
     out.mkdir(parents=True, exist_ok=True)
-    for color, accent in ACCENTS.items():
+    for color in ACCENTS:
         for kind in TEMPLATES:
-            (out / f"{icon_name(color, kind)}.svg").write_text(render(accent, kind))
+            (out / f"{icon_name(color, kind)}.svg").write_text(render(color, kind))
     print(f"{len(ACCENTS) * len(TEMPLATES)} icons in {out}")
 
 
