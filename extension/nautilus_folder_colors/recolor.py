@@ -27,6 +27,8 @@ import re
 from pathlib import Path
 
 ADWAITA_BLUE = "#3584e4"
+MIN_LIGHTNESS = 0.38
+MAX_LIGHTNESS = 0.70
 
 # libadwaita accent colors (AdwAccentColor), in GNOME Settings order.
 ACCENTS = {
@@ -116,6 +118,11 @@ def recolor(svg, target):
     """Return the SVG text with Adwaita's blue shades moved to `target` (#rrggbb)."""
     bL, bC, bh = hex_to_oklch(ADWAITA_BLUE)
     tL, tC, th = hex_to_oklch(target)
+    # Keep the folder legible on light and dark backgrounds: a near-white
+    # target would wash the front face out to white, a near-black one would
+    # make it vanish on dark themes. GNOME's own accents (L 0.52-0.67) are
+    # untouched; extremes are pulled in, as libadwaita does for accents.
+    tL = min(max(tL, MIN_LIGHTNESS), MAX_LIGHTNESS)
     # Grays have no meaningful hue: keep the shades neutral instead of
     # amplifying noise in the chroma ratio.
     ratio = tC / bC if tC > 0.02 else 0.0
