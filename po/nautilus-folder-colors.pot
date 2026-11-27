@@ -1,0 +1,70 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the nautilus-folder-colors package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: nautilus-folder-colors\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-04-11 10:55-0300\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: extension/nautilus-folder-colors.py:59
+msgid "Blue"
+msgstr ""
+
+#: extension/nautilus-folder-colors.py:60
+msgid "Teal"
+msgstr ""
+
+#: extension/nautilus-folder-colors.py:61
+msgid "Green"
+msgstr ""
+
+#: extension/nautilus-folder-colors.py:62
+msgid "Yellow"
+msgstr ""
+
+#: extension/nautilus-folder-colors.py:63
+msgid "Orange"
+msgstr ""
+
+#: extension/nautilus-folder-colors.py:64
+msgid "Red"
+msgstr ""
+
+#: extension/nautilus-folder-colors.py:65
+msgid "Pink"
+msgstr ""
+
+#: extension/nautilus-folder-colors.py:66
+msgid "Purple"
+msgstr ""
+
+#: extension/nautilus-folder-colors.py:67
+msgid "Slate"
+msgstr ""
+
+#: extension/nautilus-folder-colors.py:181
+msgid "Color"
+msgstr ""
+
+#: extension/nautilus-folder-colors.py:190
+msgid "Custom…"
+msgstr ""
+
+#: extension/nautilus-folder-colors.py:195
+msgid "Default"
+msgstr ""
+
+#: extension/nautilus-folder-colors.py:225
+msgid "Folder Color"
+msgstr ""

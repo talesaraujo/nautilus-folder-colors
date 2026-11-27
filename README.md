@@ -1,154 +1,94 @@
-# Folder Color for Linux
+# Nautilus Folder Colors
 
-A file browser extension for choosing the color/emblems of a folder/files in Linux (Nautilus/Nemo/Caja file browsers).
+Color your folders in GNOME Files (Nautilus) with icons that look like
+Adwaita's own.
 
-# Screenshot
+Right-click one or more folders → **Color** → pick one of GNOME's accent
+colors, choose any **Custom…** color, or go back to **Default**.
 
-Depends of the theme, with Yaru could be like this:
+- **Adwaita look, no extra icon theme.** The icons are Adwaita's folders,
+  recolored. You don't need Papirus, Yaru or any other colored icon theme.
+- **GNOME's palette.** Blue, teal, green, yellow, orange, red, pink, purple and
+  slate: the same accent colors as *Settings → Appearance*.
+- **Any color you want.** *Custom…* opens the GNOME color picker and generates
+  a matching icon on the spot.
+- **Special folders keep their symbol.** Documents, Downloads, Music, Pictures,
+  Videos, Templates, Public, Desktop and Home stay recognizable in any color.
 
-![example](https://github.com/costales/folder-color/assets/5886786/ac95efbf-3195-46a9-abfd-e048d27440b7)
+Made for vanilla GNOME: Nautilus 43 or later (GTK 4) with nautilus-python 4.x.
+Tested on GNOME 51 (Fedora 45).
 
-# INSTALL
+## Install
 
-For Nautilus:
+Install nautilus-python first:
 
-```
-# add-apt-repository ppa:costales/folder-color
-# apt-get update
-# sudo apt install python3-nautilus nautilus
-# sudo apt-get install folder-color
-$ nautilus -q
-```
-
-For Nemo:
-
-```
-# add-apt-repository ppa:costales/folder-color
-# apt-get update
-# sudo apt install python-nemo nemo
-# sudo apt-get install folder-color-nemo
-$ nemo -q
+```sh
+sudo dnf install nautilus-python        # Fedora
+sudo apt install python3-nautilus       # Debian / Ubuntu
+sudo pacman -S python-nautilus          # Arch
 ```
 
-For Caja:
+Then, from a clone of this repository:
 
-```
-# add-apt-repository ppa:costales/folder-color
-# apt-get update
-# sudo apt install python3-caja caja
-# sudo apt-get install folder-color-caja
-$ caja -q
+```sh
+make install                  # for your user, into ~/.local
+nautilus -q                   # restart Files
 ```
 
-If you change your theme you'll need to restart your file browser.
+For all users, run `sudo make install PREFIX=/usr` instead.
 
+Building the translations needs `msgfmt` (the `gettext` package).
 
-# LICENSES
+## Uninstall
 
-Folder Color, [Yaru-Colors](https://github.com/Jannomag/Yaru-Colors) & [Yaru icons](https://github.com/ubuntu/yaru) are licensed under the GPL v3.
-
-See file LICENSE.txt for the complete terms.
-
-# COMPATIBLE THEMES
-
- * [Numix](https://numixproject.org/)
- * [Papirus](http://web.archive.org/web/20210823213922/https://github.com/PapirusDevelopmentTeam/papirus-icon-theme)
- * [Vibrancy Colors](https://www.ravefinity.com/p/vibrancy-colors-gtk-icon-theme.html)
- * [Vivacious Colors](https://www.ravefinity.com/p/vivacious-colors-gtk-icon-theme.html)
-
-
-# CREATE A NEW THEME
-
-Are you an icon designer? Let's see how to create an icon theme compatible with Folder Color.
-
-### 1. FOLDER COLORS
-
-File name: `folder-<color>.svg` or `folder-<color>.png`.
-
-`<color>` can be:
-
- * `blue`
- * `black`
- * `brown`
- * `cyan`
- * `green`
- * `grey`
- * `magenta`
- * `orange`
- * `pink`
- * `purple`
- * `red`
- * `violet`
- * `white`
- * `yellow`
-
-Folder color will work (you'll see the entry menu) if AT LEAST exists the icon: "folder-blue".
-
-Final filename path:
-
-```
-/usr/share/icons/MyAwesomeTheme/48x48/places/folder-blue.svg
-/usr/share/icons/MyAwesomeTheme/48x48/places/folder-green.svg
+```sh
+make uninstall                # or: sudo make uninstall PREFIX=/usr
+nautilus -q
 ```
 
-The entries menu will use this icon name from the default theme: `undo`.
+Reset your colored folders to **Default** before uninstalling. Otherwise a
+folder colored with a preset keeps pointing at an icon that is gone, and Files
+shows it as a generic file. To fix one afterwards:
 
-
-## 2. DEFAULT FOLDERS (OPTIONAL)
-
-These folders have emblems inside.
-
-They could be:
-
- * `desktop`
- * `documents`
- * `downloads`
- * `music`
- * `pictures`
- * `public`
- * `templates`
- * `videos`
-
-Icon nomenclature: `folder-<color>-<emblem>`
-
-Final filename path:
-
-```
-/usr/share/icons/MyAwesomeTheme/48x48/places/folder-blue-desktop.svg
-/usr/share/icons/MyAwesomeTheme/48x48/places/folder-blue-documents.svg
+```sh
+gio set -t unset <folder> metadata::custom-icon-name
 ```
 
+## How it works
 
-## 3. EMBLEMS (OPTIONAL)
+Nautilus can show a custom icon for any file through GIO metadata, the same
+setting behind *Properties → Set Custom Icon*. The extension writes:
 
-Folder Color will use any of these standard emblems:
+- `metadata::custom-icon-name` for the preset colors, pointing at the icons it
+  installs into the `hicolor` theme (`nfc-folder-<color>[-<kind>]`).
+- `metadata::custom-icon` for custom colors, pointing at an SVG generated in
+  `~/.local/share/nautilus-folder-colors/icons/`.
 
- * `emblem-important`
- * `emblem-urgent`
- * `emblem-favorite`
- * `emblem-default`
- * `emblem-new`
+The icons are made by shifting Adwaita's blue shades in OKLCH color space to
+the target color (`extension/nautilus_folder_colors/recolor.py`).
+`make icons` regenerates the presets.
 
-## 4. ALL RESOLUTIONS (OPTIONAL)
+### Limitations
 
-Reply the previous sections for all resolutions (not only 48px) in points 1, 2 and 3.
+- The metadata is stored by GVfs on this computer only. A copied, synced or
+  backed-up folder doesn't take its color along.
+- Only GNOME Files shows the colors. File choosers and other apps ignore them.
 
+## Translations
 
-## 5. CHECK
+Translations live in `po/`. After changing strings, run `make update-po`.
 
-Copy your icons into: `~/.icons/<your_theme>/`.
+## Credits
 
-After install them, remember to refresh your theme:
+This is a fork of [Folder Color](https://github.com/costales/folder-color) by
+Marcos Alvarez Costales, refocused on vanilla GNOME. Many thanks to him and to
+Folder Color's translators, whose work is kept here.
 
-```
-$ gtk-update-icon-cache `~/.icons/<your_theme>`
-```
+## License
 
-Set your theme as default system theme.
-
-Restart your file browser:
-
-```
-$ [nautilus|caja|nemo] -q
-```
-
+- Code: GPL-3.0-or-later (see `LICENSE.txt`).
+- Folder icons (`extension/nautilus_folder_colors/templates/` and
+  `icons/`): derived from the
+  [Adwaita icon theme](https://gitlab.gnome.org/GNOME/adwaita-icon-theme)
+  by the GNOME Project, used under LGPL-3.0
+  (see `extension/nautilus_folder_colors/templates/COPYING.LGPL-3`).

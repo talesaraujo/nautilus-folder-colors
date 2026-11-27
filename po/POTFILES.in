@@ -1,4 +1,2 @@
-# intltool-update -p -g folder-color
-# also done automatically with setup.py build or install
-[encoding: UTF-8]
-extension/folder-color.py
+# Files with translatable strings, for xgettext --files-from
+extension/nautilus-folder-colors.py

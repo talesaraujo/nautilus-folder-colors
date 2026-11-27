@@ -1,0 +1,4 @@
+build/
+__pycache__/
+*.pyc
+extension/nautilus_folder_colors/locale/
